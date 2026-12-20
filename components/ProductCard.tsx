@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { ProductRecommendation } from '@/lib/types';
 import ReasonBubble from './ReasonBubble';
 
@@ -12,8 +13,16 @@ interface ProductCardProps {
   rank: number;
 }
 
+/** 判断 image 字段是真实图片 URL 还是 emoji 占位符 */
+function isImageUrl(image: string): boolean {
+  return /^https?:\/\//i.test(image);
+}
+
 export default function ProductCard({ recommendation, rank }: ProductCardProps) {
   const { product, totalScore, reasons, weightBreakdown } = recommendation;
+  // 真实图片可能因防盗链/下架加载失败，失败后回退到 emoji 占位
+  const [imageFailed, setImageFailed] = useState(false);
+  const showImage = isImageUrl(product.image) && !imageFailed;
 
   // 排名徽章颜色
   const rankColors: Record<number, string> = {
@@ -39,9 +48,21 @@ export default function ProductCard({ recommendation, rank }: ProductCardProps) 
 
       {/* 卡片主体 */}
       <div className="flex flex-col sm:flex-row">
-        {/* 商品图占位 */}
-        <div className="relative sm:w-40 h-36 sm:h-auto bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 flex items-center justify-center">
-          <span className="text-5xl">{product.image}</span>
+        {/* 商品图 (真实图片 URL 直接渲染，否则用 emoji 占位) */}
+        <div className="relative sm:w-40 h-36 sm:h-auto bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 flex items-center justify-center overflow-hidden">
+          {showImage ? (
+            // 用原生 img 而非 next/image: 京东图片域名多变，避免维护 remotePatterns 白名单
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setImageFailed(true)}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-5xl">{product.image}</span>
+          )}
         </div>
 
         {/* 商品信息 */}
@@ -132,6 +153,18 @@ export default function ProductCard({ recommendation, rank }: ProductCardProps) 
 
           {/* 推荐理由轮播 */}
           <ReasonBubble reasons={reasons} />
+
+          {/* 真实商品跳转 (京东联盟推广链接，Mock 数据无此字段) */}
+          {product.jdUrl && (
+            <a
+              href={product.jdUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow sponsored"
+              className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-medium transition-colors"
+            >
+              去看看 →
+            </a>
+          )}
         </div>
       </div>
     </div>

@@ -103,6 +103,136 @@ export const productDB: Product[] = [
     description: '清新蓝风铃花香，文艺气质，适合温柔系女生',
   },
 
+  // ==================== 平价美妆/护肤类 (≤300, 补足低价位送礼场景) ====================
+  {
+    id: 'b007',
+    name: '珂润 润浸保湿洁面泡沫 150ml',
+    brand: '珂润',
+    category: 'beauty' as ProductCategory,
+    subCategory: '护肤品',
+    price: 89,
+    originalPrice: 119,
+    image: '🧼',
+    tags: ['洁面', '敏感肌', '平价', '实用'],
+    specs: { '品牌': '珂润', '规格': '150ml', '功效': '温和清洁', '适用肤质': '敏感肌/干皮' },
+    rating: 4.8,
+    salesCount: 89200,
+    scores: { aesthetics: 7.5, reputation: 9.0, practicality: 9.5, performance: 8.5, brandValue: 7.5, afterSales: 7.5 },
+    description: '氨基酸洁面，温和不紧绷，敏感肌友好',
+  },
+  {
+    id: 'b008',
+    name: '敷尔佳 医用透明质酸钠修复贴(白膜)',
+    brand: '敷尔佳',
+    category: 'beauty' as ProductCategory,
+    subCategory: '护肤品',
+    price: 78,
+    originalPrice: 98,
+    image: '🎭',
+    tags: ['面膜', '医美', '修复', '平价'],
+    specs: { '品牌': '敷尔佳', '规格': '5片/盒', '功效': '修护保湿', '适用肤质': '所有肤质' },
+    rating: 4.9,
+    salesCount: 320000,
+    scores: { aesthetics: 7.0, reputation: 9.5, practicality: 9.0, performance: 8.5, brandValue: 7.5, afterSales: 7.5 },
+    description: '医美术后修复面膜，全网爆款，敏感肌救星',
+  },
+  {
+    id: 'b009',
+    name: '薇诺娜 舒敏保湿特护霜 50g',
+    brand: '薇诺娜',
+    category: 'beauty' as ProductCategory,
+    subCategory: '护肤品',
+    price: 128,
+    originalPrice: 158,
+    image: '🧴',
+    tags: ['面霜', '敏感肌', '护肤', '平价'],
+    specs: { '品牌': '薇诺娜', '规格': '50g', '功效': '舒敏保湿', '适用肤质': '敏感肌' },
+    rating: 4.9,
+    salesCount: 210000,
+    scores: { aesthetics: 7.5, reputation: 9.5, practicality: 9.0, performance: 8.5, brandValue: 8.0, afterSales: 8.0 },
+    description: '敏感肌口碑面霜，舒敏修护屏障，长期回购',
+  },
+  {
+    id: 'b010',
+    name: '悦诗风吟 绿茶籽精萃精华 80ml',
+    brand: '悦诗风吟',
+    category: 'beauty' as ProductCategory,
+    subCategory: '护肤品',
+    price: 135,
+    originalPrice: 175,
+    image: '💧',
+    tags: ['精华', '补水', '学生', '平价'],
+    specs: { '品牌': '悦诗风吟', '规格': '80ml', '功效': '补水保湿', '适用肤质': '所有肤质' },
+    rating: 4.6,
+    salesCount: 67000,
+    scores: { aesthetics: 8.0, reputation: 8.0, practicality: 8.5, performance: 7.5, brandValue: 7.5, afterSales: 7.0 },
+    description: '绿茶籽精华，基础补水入门款，学生党友好',
+  },
+  {
+    id: 'b011',
+    name: '珀莱雅 双抗精华 2.0 30ml',
+    brand: '珀莱雅',
+    category: 'beauty' as ProductCategory,
+    subCategory: '护肤品',
+    price: 239,
+    originalPrice: 299,
+    image: '🌟',
+    tags: ['精华', '抗老', '国货', '性价比'],
+    specs: { '品牌': '珀莱雅', '规格': '30ml', '功效': '抗氧抗糖', '适用肤质': '所有肤质' },
+    rating: 4.8,
+    salesCount: 178000,
+    scores: { aesthetics: 8.0, reputation: 9.0, practicality: 8.5, performance: 8.5, brandValue: 8.0, afterSales: 7.5 },
+    description: '双抗精华，抗氧抗糖，国货抗老爆款',
+  },
+  {
+    id: 'b012',
+    name: '兰芝 夜间修护睡眠面膜 70ml',
+    brand: '兰芝',
+    category: 'beauty' as ProductCategory,
+    subCategory: '护肤品',
+    price: 199,
+    originalPrice: 238,
+    image: '🌙',
+    tags: ['面膜', '护肤', '补水', '平价', '女友'],
+    specs: { '品牌': '兰芝', '规格': '70ml', '功效': '夜间修护', '适用肤质': '所有肤质' },
+    rating: 4.7,
+    salesCount: 156000,
+    scores: { aesthetics: 8.0, reputation: 8.5, practicality: 9.0, performance: 8.0, brandValue: 8.0, afterSales: 7.5 },
+    description: '睡眠面膜，免洗补水，懒人护肤必备',
+  },
+  {
+    id: 'b013',
+    name: '花西子 空气蜜粉 03 8.5g',
+    brand: '花西子',
+    category: 'beauty' as ProductCategory,
+    subCategory: '彩妆',
+    price: 129,
+    originalPrice: 169,
+    image: '✨',
+    tags: ['彩妆', '蜜粉', '国货', '颜值'],
+    specs: { '品牌': '花西子', '规格': '8.5g', '妆效': '柔焦控油', '色号': '03' },
+    rating: 4.7,
+    salesCount: 143000,
+    scores: { aesthetics: 9.0, reputation: 8.5, practicality: 8.5, performance: 8.0, brandValue: 8.0, afterSales: 7.0 },
+    description: '国风包装，柔焦定妆，控油持妆一整天',
+  },
+  {
+    id: 'b014',
+    name: '3CE 丝绒唇釉 #Taupe',
+    brand: '3CE',
+    category: 'beauty' as ProductCategory,
+    subCategory: '口红',
+    price: 99,
+    originalPrice: 120,
+    image: '💄',
+    tags: ['口红', '美妆', '平价', '女友'],
+    specs: { '品牌': '3CE', '色号': '#Taupe', '质地': '丝绒', '持久度': '6小时' },
+    rating: 4.6,
+    salesCount: 96000,
+    scores: { aesthetics: 8.5, reputation: 8.0, practicality: 7.5, performance: 7.5, brandValue: 7.5, afterSales: 7.0 },
+    description: '热门陶土色号，丝绒质地，平价显白之选',
+  },
+
   // ==================== 数码类 (送礼场景) ====================
   {
     id: 'd001',
@@ -425,14 +555,62 @@ export function getProductsByTags(tags: string[]): Product[] {
 }
 
 /** 按多条件筛选 */
-export function queryProducts(filters: {
+/** 商品过滤条件 (Mock 数据与真实数据集共用) */
+export interface ProductFilters {
+  /**
+   * 精确商品词 (如"口红""戴森吹风机""RTX4060")。
+   * 有值时按**商品名/子类目/品牌**做子串匹配 —— 这是"用户明确说了要什么"的路径，
+   * 与 categories 的"按类目泛查"是两种语义，不要混着用。
+   */
+  keyword?: string;
   categories?: string[];
   tags?: string[];
   minPrice?: number;
   maxPrice?: number;
   minRating?: number;
-}): Product[] {
-  let results = productDB;
+}
+
+/** 标签命中数低于这个值就认为"标签没起到筛选作用"，退回只按品类/价格过滤 */
+const MIN_TAG_HITS = 3;
+
+/**
+ * 标签匹配 (双向包含 + 标题兜底)。
+ *
+ * 双向包含是必需的: 意图侧产出"游戏本"，真实京东商品打的标签是"游戏"，
+ * 单向 `p.tags.includes(t)` 会让两边永远对不上。
+ */
+function matchesTag(p: Product, tag: string): boolean {
+  if (p.tags.some((pt) => pt.includes(tag) || tag.includes(pt))) return true;
+  return p.name.includes(tag) || p.subCategory.includes(tag);
+}
+
+/**
+ * 短词不做标题匹配的阈值。
+ *
+ * 中文没有词边界，两字词在标题里会**跨词误命中** —— 实测搜"口红"时
+ * "进**口红**酒"(进口+红酒)、"进**口红**毛丹"都命中了，用户点名要口红
+ * 却收到两瓶红酒。三字以上跨词概率低得多("吹风机""游戏机""笔记本")。
+ *
+ * 所以两字词只认结构化的类目/标签/品牌字段(这些是京东自己的类目名，
+ * 不会跨词)，标题匹配只对三字以上的词开放。
+ */
+const MIN_NAME_MATCH_LEN = 3;
+
+/** 精确商品词匹配: 结构化字段(类目/标签/品牌) + 长词的标题匹配 */
+export function matchesKeyword(p: Product, keyword: string): boolean {
+  if (p.subCategory.includes(keyword)) return true;
+  if (p.brand.includes(keyword)) return true;
+  if (p.tags.some((t) => t.includes(keyword))) return true;
+  return keyword.length >= MIN_NAME_MATCH_LEN && p.name.includes(keyword);
+}
+
+/**
+ * 通用过滤。
+ * 抽在这里而不是各自实现，是为了让 Mock 数据与采集来的真实数据召回语义一致 ——
+ * 否则换数据源会让 CoT 的排序表现看起来"变了"，实际只是过滤规则不同。
+ */
+export function filterProducts(products: Product[], filters: ProductFilters): Product[] {
+  let results = products;
 
   if (filters.categories && filters.categories.length > 0) {
     results = results.filter(
@@ -440,10 +618,25 @@ export function queryProducts(filters: {
     );
   }
 
+  // 精确商品词: 与标签不同，这是硬过滤 —— 用户说了"口红"就只给口红，
+  // 一条都匹配不到时宁可返回空(由上层如实告知)，也不要退回同类的面膜。
+  if (filters.keyword) {
+    results = results.filter((p) => matchesKeyword(p, filters.keyword!));
+  }
+
   if (filters.tags && filters.tags.length > 0) {
-    results = results.filter((p) =>
-      filters.tags!.some((t) => p.tags.includes(t))
-    );
+    // 标签是**偏好而非门槛**。硬过滤下真实数据集几乎必空:
+    // 意图侧给"游戏本/高颜值"，京东商品打的标签是类目名(牙膏/面膜)+标题词，
+    // 两边词表天然对不齐，硬筛会把整个真实数据集筛空，然后静默回退到 Mock ——
+    // 用户看到的就是"明明有真实数据却全是假的"。命中不足 MIN_TAG_HITS 条时
+    // 保留未命中项(排序阶段仍会因标签得分低而排在后面)，只是不再独占候选集。
+    const tagged = results.filter((p) => filters.tags!.some((t) => matchesTag(p, t)));
+    if (tagged.length >= MIN_TAG_HITS) {
+      results = tagged;
+    } else {
+      const taggedSet = new Set(tagged);
+      results = [...tagged, ...results.filter((p) => !taggedSet.has(p))];
+    }
   }
 
   if (filters.minPrice !== undefined) {
@@ -459,6 +652,23 @@ export function queryProducts(filters: {
   }
 
   return results;
+}
+
+/** 按排序字段排序 (不改动入参数组) */
+export function sortProductList(
+  products: Product[],
+  sortBy?: 'sales' | 'price_asc' | 'price_desc' | 'rating' | 'relevance'
+): Product[] {
+  const sorted = [...products];
+  if (sortBy === 'sales') sorted.sort((a, b) => b.salesCount - a.salesCount);
+  if (sortBy === 'price_asc') sorted.sort((a, b) => a.price - b.price);
+  if (sortBy === 'price_desc') sorted.sort((a, b) => b.price - a.price);
+  if (sortBy === 'rating') sorted.sort((a, b) => b.rating - a.rating);
+  return sorted;
+}
+
+export function queryProducts(filters: ProductFilters): Product[] {
+  return filterProducts(productDB, filters);
 }
 
 /** 获取热门商品 (按销量排序) */

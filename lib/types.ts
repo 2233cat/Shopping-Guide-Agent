@@ -28,6 +28,15 @@ export interface Product {
   salesCount: number;     // 销量
   scores: DimensionScores;
   description: string;
+  /** 真实商品跳转链接 (京东联盟推广链接; Mock 数据无此字段) */
+  jdUrl?: string;
+  /**
+   * 领券链接原值 (来自京东搜索接口 couponInfo.couponList[].link)。
+   * 转"二合一"推广链接时必须原样透传，不可 encode/decode。
+   */
+  couponUrl?: string;
+  /** 来源平台 (mock / jd / taobao) */
+  source?: string;
 }
 
 /** 商品品类 */
@@ -39,7 +48,19 @@ export type ProductCategory =
   | 'laptop'       // 笔记本
   | 'phone'        // 手机
   | 'accessory'    // 配件
-  | 'home';        // 家居
+  | 'home'         // 家居
+  /**
+   * 未归类的兜底桶。
+   *
+   * 存在的意义是**拒绝乱归类**：京东一级类目有 44 个（图书、文教文化用品、
+   * 运动户外、汽车用品、二手商品…），8 个粗桶装不下。以前兜底是 'digital'，
+   * 结果 604 条"数码"里只有 10 条真是数码 —— 马桶、牙刷、燕窝、牙膏全在里面，
+   * 用户问"推荐个数码产品"会拿到马桶盖掀开器。
+   *
+   * 单列一桶后这些商品不会被任何品类查询召回，是诚实的"暂时不支持"，
+   * 而不是伪装成数码产品。要支持它们应新增桶 + 意图侧映射，而不是复用旧桶。
+   */
+  | 'other';
 
 /** 导购场景 */
 export type Scenario = 'gift' | '3c' | 'unknown';
@@ -59,6 +80,17 @@ export interface UserIntent {
   recipientAge?: string;    // 年龄段
   category?: string;        // 品类偏好
   keywords: string[];
+  /**
+   * 用户点名的具体商品 (如"口红""吹风机""空气净化器")。
+   *
+   * 有值 = **精确查询**: 只按商品名检索，库里没有就如实说没有，
+   *        绝不拿同类商品或热销榜替补。
+   * 无值 = **模糊查询**: 用户在描述场景/人群/品类("送女友礼物")，
+   *        按语境推荐即可，不存在"没有"这种结果。
+   *
+   * 由 LLM 判定并给出词本身；未配置 LLM 时回退到 lib/product-terms.ts 的词表扫描。
+   */
+  productTerm?: string;
   confidence: number;       // 0-100 置信度
   missingFields: string[];  // 待追问的缺失字段
   rawInput: string;
@@ -111,6 +143,12 @@ export interface CoTResult {
   confidence: number;
   reasoningTrace: CoTStep[];
   fallbackTriggered: boolean;
+  /**
+   * 用户的精确商品词在商品库里没有对应商品。
+   * 有值时 recommendations 必为空 —— 上层应当如实告知"没有找到"，
+   * 而不是用同类商品或热销榜填充(见 cot-engine 的 PRODUCT_TERMS)。
+   */
+  notFound?: { term: string };
 }
 
 /** CoT推理步骤 */

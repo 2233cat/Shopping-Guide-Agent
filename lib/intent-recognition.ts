@@ -1,4 +1,6 @@
 import { UserIntent, IntentResult, Scenario, BudgetRange, ClarificationQA } from './types';
+import { deepseekJson, LlmUsageAccumulator } from './deepseek';
+import { findProductTerm } from './product-terms';
 
 // ============================================================
 // 意图识别与主动追问模块
@@ -210,8 +212,17 @@ export function recognizeIntent(
 
   reasoningLog.push(`[场景识别] 匹配场景: ${scenario}, 得分: ${scenarioScore}`);
 
-  // 如果场景识别失败, 降级
-  if (scenario === 'unknown' || scenarioScore < 15) {
+  // 场景识别失败就降级 —— 但**用户点名了具体商品时不算失败**。
+  // "推荐一支口红"里没有场景词(口红不是"挑礼物/比价格"这类词)，
+  // 场景分必然是 0，按老逻辑直接降级推热销榜 —— 用户说清楚了要什么，
+  // 却收到一堆不相干的爆款。这里放行，让后面按商品词走精确查询。
+  const productTerm = findProductTerm(input);
+  const namedProduct = Boolean(productTerm);
+  if (namedProduct && (scenario === 'unknown' || scenarioScore < 15)) {
+    reasoningLog.push(`[场景识别] 场景未知，但识别到具体商品"${productTerm}" → 不降级，按商品词查询`);
+  }
+
+  if (!namedProduct && (scenario === 'unknown' || scenarioScore < 15)) {
     reasoningLog.push('[场景识别] 置信度过低, 触发降级');
     return {
       intent: createEmptyIntent(input, 'unknown'),
@@ -278,18 +289,30 @@ export function recognizeIntent(
   reasoningLog.push(`[置信度] 当前置信度: ${confidence}%`);
   reasoningLog.push(`[缺失字段] ${missingFields.join(', ') || '无'}`);
 
+  // 用户点名了具体商品 (口红/吹风机/游戏机) 就直接进 CoT ——
+  // 商品词不属于场景词，场景会被判成 unknown 导致置信度不够而降级推热销榜，
+  // 但"我要一支口红"其实是最明确的意图，没有比它更该直接推荐的。
+  // 规则路径没有 LLM 帮忙，只能靠词表扫。
+  const term = findProductTerm(input, keywords);
+
   // ——— 第四步: 决策下一步 ———
   const intent: UserIntent = {
     scenario,
     budget,
     recipient,
     category,
+    productTerm: term,
     keywords,
     confidence,
     missingFields,
     rawInput: input,
     clarificationHistory: [],
   };
+
+  if (term) {
+    reasoningLog.push(`[决策] 识别到具体商品"${term}" → 直接进入CoT精确查询`);
+    return { intent, nextAction: 'cot', reasoningLog };
+  }
 
   if (confidence >= 80) {
     reasoningLog.push('[决策] 高置信度 → 直接进入CoT推荐');
@@ -521,6 +544,171 @@ function createEmptyIntent(input: string, scenario: Scenario): UserIntent {
     missingFields: ['scenario'],
     rawInput: input,
     clarificationHistory: [],
+  };
+}
+
+// ============================================================
+// LLM 意图识别 (DeepSeek)
+// 失败时抛异常，由调用方回退到上面的关键词规则 recognizeIntent
+// ============================================================
+
+const LLM_INTENT_SYSTEM_PROMPT = `你是「电商智能导购 Agent」的意图识别模块，负责把用户的自然语言购物需求解析成结构化 JSON。
+
+两大场景：
+- gift（送礼）：用户要给某人买礼物，需识别预算、赠送对象(recipient)、品类偏好(category)。
+- 3c（比价）：用户要买数码产品，需识别预算、品类（游戏本/轻薄办公本/手机等）。
+
+【最重要的一条】判断用户是在**点名具体商品**还是在**描述场景**：
+- 点名具体商品(productTerm)：用户说出了某个可以直接去搜的商品名。
+  例："推荐一支口红"→口红；"想买个吹风机"→吹风机；"有没有空气净化器"→空气净化器；
+      "推荐个机械键盘"→机械键盘。
+- 描述场景(productTerm = null)：用户只说了送谁、什么场合、什么品类偏好，没点名具体东西。
+  例："送女友礼物"、"给爸妈买点东西"、"推荐个数码产品"、"预算500左右的礼物"。
+
+这条判断决定后续行为，务必准确：
+- productTerm 有值 → 只按这个商品名去商品库检索，**库里没有就直接告诉用户没有**，
+  绝对不要用同类商品顶替。所以宁可不填，也不要把场景词、人群词("女友""父母")
+  或泛品类词("美妆""数码")当 productTerm 填进来 —— 填错会导致明明有货却报"没有"。
+- productTerm 为 null → 按场景给推荐，这类查询不存在"没有"的情况。
+
+置信度与下一步决策规则（务必遵守）：
+- confidence >= 80：nextAction = "cot"（信息充分，直接进入推荐）
+- 50 <= confidence < 80：nextAction = "clarify"（信息不足，需要追问），并给出 followUpQuestion 和 followUpOptions（最多 4 个选项）
+- confidence < 50 或无法理解：nextAction = "fallback"（降级为热门推荐）
+- 但若 productTerm 有值：nextAction 必须是 "cot"（用户已说清要什么，不需要再追问）
+
+字段说明：
+- scenario: "gift" | "3c" | "unknown"
+- budget: { min: number, max: number, label: string } 或 null
+- recipient: "女友" | "男友" | "父母/长辈" | "同事/朋友" 或 null（仅 gift 场景需要）
+- category: 品类中文名，如 "美妆护肤" | "数码产品" | "服饰包包" | "食品礼盒" | "游戏本" | "轻薄办公本" | "手机" 或 null
+- productTerm: 用户点名的具体商品名，没有则 null（见上）
+- keywords: 从原文提取的关键词数组（字符串）
+- confidence: 0-100 的整数
+- missingFields: 缺失字段数组，如 ["budget","recipient","category"]
+
+只输出一个 JSON 对象，不要输出任何解释或多余文字。JSON 结构如下：
+{"intent":{"scenario":"...","budget":{...}|null,"recipient":"..."|null,"category":"..."|null,"productTerm":"..."|null,"keywords":[],"confidence":0,"missingFields":[]},"nextAction":"cot"|"clarify"|"fallback","followUpQuestion":"..."|null,"followUpOptions":["..."]|null}`;
+
+/**
+ * 用 DeepSeek 识别意图 (支持追问场景的增量更新)
+ * @param existingIntent 追问阶段传入已有意图，让 LLM 增量更新
+ * @param acc 可选，用于累加真实 token 用量
+ */
+export async function recognizeIntentWithLLM(
+  input: string,
+  existingIntent?: UserIntent,
+  acc?: LlmUsageAccumulator
+): Promise<IntentResult> {
+  let userContent: string;
+  if (existingIntent) {
+    userContent = `已有意图：${JSON.stringify(existingIntent)}\n用户本轮回答："${input}"\n请据此更新意图并给出 nextAction。`;
+  } else {
+    userContent = `用户输入："${input}"`;
+  }
+
+  const raw = await deepseekJson<any>(
+    [
+      { role: 'system', content: LLM_INTENT_SYSTEM_PROMPT },
+      { role: 'user', content: userContent },
+    ],
+    { temperature: 0.1 },
+    acc
+  );
+
+  return normalizeLlmIntent(raw, input, existingIntent);
+}
+
+/** 校验并规范化 LLM 返回的意图，映射回 IntentResult */
+function normalizeLlmIntent(
+  raw: any,
+  input: string,
+  existingIntent?: UserIntent
+): IntentResult {
+  const obj = raw?.intent ?? raw ?? {};
+
+  const scenario: Scenario =
+    obj.scenario === 'gift' || obj.scenario === '3c' ? obj.scenario : 'unknown';
+
+  let budget: BudgetRange | undefined;
+  if (obj.budget && typeof obj.budget === 'object') {
+    const min = Number(obj.budget.min);
+    const max = Number(obj.budget.max);
+    if (!Number.isNaN(min) && !Number.isNaN(max)) {
+      budget = { min, max, label: obj.budget.label || `${min}-${max}元` };
+    }
+  }
+
+  const recipient =
+    typeof obj.recipient === 'string' && obj.recipient ? obj.recipient : undefined;
+  const category =
+    typeof obj.category === 'string' && obj.category ? obj.category : undefined;
+  const keywords = Array.isArray(obj.keywords)
+    ? obj.keywords.filter((k: unknown) => typeof k === 'string')
+    : extractKeywords(input);
+
+  let confidence = Math.round(Number(obj.confidence));
+  if (Number.isNaN(confidence)) confidence = 50;
+  confidence = Math.min(100, Math.max(0, confidence));
+
+  const missingFields = Array.isArray(obj.missingFields)
+    ? obj.missingFields.filter((f: unknown) => typeof f === 'string')
+    : [];
+
+  // 用户是否点名了具体商品 —— LLM 判定优先，词表扫描兜底(未配置 LLM 时)，
+  // 且**不能**被 LLM 漏判掉: "推荐一支口红"里口红是明确的商品词，
+  // 只靠 LLM 一个字段的准确率就决定要不要"如实说没有"，太脆。
+  const productTerm = findProductTerm(
+    input,
+    keywords,
+    typeof obj.productTerm === 'string' ? obj.productTerm : undefined
+  );
+
+  const intent: UserIntent = {
+    scenario,
+    budget,
+    recipient,
+    category,
+    productTerm,
+    keywords,
+    confidence,
+    missingFields,
+    rawInput: input,
+    clarificationHistory: existingIntent?.clarificationHistory ?? [],
+  };
+
+  let nextAction: IntentResult['nextAction'] = 'fallback';
+  if (raw?.nextAction === 'cot' || raw?.nextAction === 'clarify' || raw?.nextAction === 'fallback') {
+    nextAction = raw.nextAction;
+  } else if (confidence >= 80) {
+    nextAction = 'cot';
+  } else if (confidence >= 50) {
+    nextAction = 'clarify';
+  }
+
+  // 点名了具体商品就一定要进 CoT，覆盖 LLM 的判断。
+  // LLM 是按"场景是否明确"打分的，而口红/吹风机/游戏机都不是场景词 ——
+  // 实测 LLM 对"推荐一支口红"给出 nextAction=fallback(场景 unknown + 置信度低)，
+  // 于是用户在商品库里明明有面膜、却因为说了"口红"而被推去热销榜。
+  // 用户说了要什么，就是最明确的意图，没有理由降级。
+  if (productTerm && nextAction !== 'cot') {
+    nextAction = 'cot';
+  }
+
+  const followUpQuestion =
+    typeof raw?.followUpQuestion === 'string' ? raw.followUpQuestion : undefined;
+  const followUpOptions = Array.isArray(raw?.followUpOptions)
+    ? raw.followUpOptions.filter((o: unknown) => typeof o === 'string')
+    : undefined;
+
+  return {
+    intent,
+    nextAction,
+    followUpQuestion,
+    followUpOptions,
+    reasoningLog: [
+      `[LLM意图识别] 场景=${scenario} 置信度=${confidence} 下一步=${nextAction}`,
+    ],
   };
 }
 

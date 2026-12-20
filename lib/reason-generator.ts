@@ -1,4 +1,5 @@
 import { Product, Reason, WeightBreakdown } from './types';
+import { deepseekJson, LlmUsageAccumulator } from './deepseek';
 
 // ============================================================
 // 推荐理由生成器
@@ -122,6 +123,85 @@ export function generateReasons(
       text: generateAvoidanceReason(product, intent),
     },
   ];
+}
+
+// ============================================================
+// LLM 理由生成 (DeepSeek)
+// 失败时抛异常，由调用方回退到上面的模板 generateReasons
+// ============================================================
+
+const LLM_REASON_SYSTEM_PROMPT = `你是「电商智能导购 Agent」的推荐理由生成器。根据商品信息与评分维度，为该商品生成 3 条简短、可信、个性化的推荐理由。
+
+要求：
+1. 每条理由不超过 50 字。
+2. 三条理由类型固定为：
+   - summary（总结型，emoji 🎯）：说明综合表现与最突出优势。
+   - comparison（对比型，emoji 🔍）：与同价位竞品对比，突出差异化优势。
+   - avoidance（避坑型，emoji 💡）：结合用户场景说明为什么这个选择不会踩坑。
+3. 语气自然、口语化、有说服力，避免套话。
+4. 只输出一个 JSON 数组，不要输出任何多余文字，格式：
+[{"type":"summary","emoji":"🎯","text":"..."},{"type":"comparison","emoji":"🔍","text":"..."},{"type":"avoidance","emoji":"💡","text":"..."}]`;
+
+/**
+ * 用 DeepSeek 为商品生成 3 条推荐理由
+ * @param acc 可选，用于累加真实 token 用量
+ */
+export async function generateReasonsWithLLM(
+  product: Product,
+  breakdown: WeightBreakdown[],
+  competitors: Product[],
+  rank: number,
+  intent?: { scenario: string; recipient?: string },
+  acc?: LlmUsageAccumulator
+): Promise<Reason[]> {
+  const dimText = breakdown
+    .filter((w) => w.weight > 0)
+    .map((w) => `${DIMENSION_NAMES[w.dimension] || w.dimension}: ${w.score}分(权重${w.weight}%)`)
+    .join('、');
+
+  const competitorText = competitors
+    .slice(0, 3)
+    .map((c) => `${c.name} ¥${c.price}`)
+    .join('；');
+
+  const scenarioName = intent?.scenario === 'gift' ? '送礼' : '3C比价';
+  const recipientText = intent?.recipient ? `，赠送对象：${intent.recipient}` : '';
+
+  const userContent = `商品：${product.name}
+品牌：${product.brand}
+价格：¥${product.price}（原价 ¥${product.originalPrice}）
+评分维度：${dimText}
+场景：${scenarioName}${recipientText}
+同品类竞品：${competitorText || '无'}
+排名：第 ${rank + 1} 名
+
+请生成 3 条推荐理由。`;
+
+  const raw = await deepseekJson<Array<{ type?: unknown; emoji?: unknown; text?: unknown }>>(
+    [
+      { role: 'system', content: LLM_REASON_SYSTEM_PROMPT },
+      { role: 'user', content: userContent },
+    ],
+    { temperature: 0.6 },
+    acc
+  );
+
+  // 校验/规范化，条数不足 3 时用模板补齐
+  const validTypes: Reason['type'][] = ['summary', 'comparison', 'avoidance'];
+  const fallbackEmojis = ['🎯', '🔍', '💡'];
+  const templateReasons = generateReasons(product, breakdown, competitors, rank, intent);
+  const list = Array.isArray(raw) ? raw : [];
+
+  return validTypes.map((type, i) => {
+    const item = list[i] ?? {};
+    const text =
+      typeof item.text === 'string' && item.text.trim()
+        ? item.text.trim().slice(0, 60)
+        : templateReasons[i]?.text || '这款商品值得入手';
+    const emoji =
+      typeof item.emoji === 'string' && item.emoji ? item.emoji : fallbackEmojis[i];
+    return { type, emoji, text };
+  });
 }
 
 /**

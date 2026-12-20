@@ -36,3 +36,8 @@ next-env.d.ts
 
 # temp
 *.tmp
+
+# 采集/重算脚本的编译产物 (npm run harvest / remap 时生成)
+.harvest/
+# 跑 CoT 端到端测试时编译 cot-engine 用，不入库
+.harvest-cot/

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { ChatMessage, ChatResponse, SessionState, QuickAction } from '@/lib/types';
+import { ChatMessage, ChatResponse, SessionState, QuickAction, TokenUsage } from '@/lib/types';
 import { WELCOME_TEMPLATES, COT_THINKING_STEPS } from '@/lib/templates';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
@@ -17,6 +17,7 @@ export default function ChatInterface() {
   const [isLoading, setIsLoading] = useState(false);
   const [session, setSession] = useState<SessionState | null>(null);
   const [showLoadingText, setShowLoadingText] = useState(false);
+  const [tokenUsage, setTokenUsage] = useState<TokenUsage | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -85,6 +86,11 @@ export default function ChatInterface() {
         }
 
         const data: ChatResponse = await response.json();
+
+        // 记录本次真实 Token 用量
+        if (data.tokenUsage) {
+          setTokenUsage(data.tokenUsage);
+        }
 
         // 模拟CoT思考过程 (如果返回了结果)
         if (data.type === 'result' || data.type === 'fallback') {
@@ -208,9 +214,12 @@ export default function ChatInterface() {
             </p>
           </div>
           {/* Token用量指示 */}
-          {session && messages.length > 2 && (
-            <div className="text-[10px] text-slate-400 dark:text-slate-500 px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800">
-              💰 已为您节省 ~40% Token
+          {session && tokenUsage && (
+            <div
+              className="text-[10px] text-slate-400 dark:text-slate-500 px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 whitespace-nowrap"
+              title={`意图识别 ${tokenUsage.intentRecognition} · CoT推理 ${tokenUsage.cotReasoning} · 理由生成 ${tokenUsage.reasonGeneration}${tokenUsage.templateSaved > 0 ? ` · 模板省 ${tokenUsage.templateSaved}` : ''}`}
+            >
+              💰 {tokenUsage.total} tokens
             </div>
           )}
         </div>

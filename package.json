@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "harvest": "tsc lib/product-source.ts --outDir .harvest --module commonjs --target es2020 --moduleResolution node --skipLibCheck --esModuleInterop && node scripts/harvest-jd.js",
+    "remap": "tsc lib/product-source.ts --outDir .harvest --module commonjs --target es2020 --moduleResolution node --skipLibCheck --esModuleInterop && node scripts/remap-categories.js"
   },
   "dependencies": {
     "next": "^14.2.0",
